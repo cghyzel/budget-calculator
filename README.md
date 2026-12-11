@@ -4,7 +4,7 @@ A one-page budgeting calculator. Enter your take-home pay, your monthly bills an
 
 Plain HTML, CSS and JavaScript: no build step, no dependencies, no tracking. Everything you type stays in your browser (`localStorage`).
 
-**Live:** _GitHub Pages link goes here_
+**Live:** https://cghyzel.github.io/budget-calculator/
 
 ## Features
 
