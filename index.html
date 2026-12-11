@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Monthly Budget</title>
+  <meta name="description" content="Enter your take-home pay, bills and debts. Get how much to save, how much is fun money, a debt payoff plan, and how your groceries compare to USDA food plans.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🐷</span>
+      <div>
+        <h1>Simple Monthly Budget</h1>
+        <p class="tagline">Put in your pay and your bills. Find out how much to save and how much is yours to have fun with.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="anim-toggle" class="ghost" aria-pressed="true">🔊 Animations on</button>
+      <button type="button" id="clear-all" class="ghost">Clear all</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="inputs">
+      <!-- 1. Pay -->
+      <section class="card" aria-labelledby="h-pay">
+        <h2 id="h-pay"><span class="step">1</span> Take-home pay</h2>
+        <p class="hint">What actually lands in your account, after taxes.</p>
+        <div class="pay-row">
+          <label class="money">
+            <span class="sr-only">Take-home pay amount</span>
+            <span class="prefix" aria-hidden="true">$</span>
+            <input id="pay" aria-label="Take-home pay amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+          </label>
+          <div class="seg" role="radiogroup" aria-label="How often you're paid">
+            <label><input type="radio" name="freq" value="weekly"><span>Weekly</span></label>
+            <label><input type="radio" name="freq" value="biweekly"><span>Every 2 weeks</span></label>
+            <label><input type="radio" name="freq" value="monthly" checked><span>Monthly</span></label>
+            <label><input type="radio" name="freq" value="yearly"><span>Yearly</span></label>
+          </div>
+        </div>
+        <p class="hint" id="pay-monthly" aria-live="polite"></p>
+        <label class="inline-field">
+          <span>Already in savings</span>
+          <span class="money small">
+            <span class="prefix" aria-hidden="true">$</span>
+            <input id="current-savings" aria-label="Already in savings" type="text" inputmode="decimal" autocomplete="off" placeholder="0">
+          </span>
+        </label>
+      </section>
+
+      <!-- 2. Expenses -->
+      <section class="card" aria-labelledby="h-exp">
+        <h2 id="h-exp"><span class="step">2</span> Monthly bills &amp; needs</h2>
+        <p class="hint">The stuff you have to pay every month. Leave a row blank if it doesn't apply.</p>
+        <ul id="expense-list" class="rows"></ul>
+        <div class="add-row">
+          <button type="button" id="add-expense" class="add">+ Add expense</button>
+          <div class="chips" id="quick-chips" aria-label="Quick add"></div>
+        </div>
+        <p class="total-line">Bills total: <strong id="expense-total">$0</strong>/mo</p>
+      </section>
+
+      <!-- 3. Groceries benchmark -->
+      <section class="card" aria-labelledby="h-groc">
+        <h2 id="h-groc"><span class="step">3</span> How do your groceries compare?</h2>
+        <p class="hint">What USDA says a household like yours spends on groceries each month, at four budget levels.</p>
+        <div class="household">
+          <label class="counter"><span>Adults <small>(19+)</small></span><input id="hh-adults" aria-label="Adults, 19 and over" type="number" min="0" max="12" value="1"></label>
+          <label class="counter"><span>Teens <small>(12–18)</small></span><input id="hh-teens" aria-label="Teens, 12 to 18" type="number" min="0" max="12" value="0"></label>
+          <label class="counter"><span>Kids <small>(6–11)</small></span><input id="hh-kids" aria-label="Kids, 6 to 11" type="number" min="0" max="12" value="0"></label>
+          <label class="counter"><span>Little kids <small>(1–5)</small></span><input id="hh-little" aria-label="Little kids, 1 to 5" type="number" min="0" max="12" value="0"></label>
+        </div>
+        <div id="grocery-bench"></div>
+        <p class="source">Source: <a href="https://www.fna.usda.gov/research/cnpp/usda-food-plans/cost-food-monthly-reports">USDA Food Plans: Cost of Food, October 2026</a>, U.S. average. Adults use the 19–50 figures; household-size adjustments are USDA's.</p>
+      </section>
+
+      <!-- 4. Debts -->
+      <section class="card" aria-labelledby="h-debt">
+        <h2 id="h-debt"><span class="step">4</span> Outstanding debts</h2>
+        <p class="hint">Credit cards, car loans, student loans, medical bills… Minimum payments count as a monthly need.</p>
+        <ul id="debt-list" class="rows debts"></ul>
+        <div class="add-row">
+          <button type="button" id="add-debt" class="add">+ Add debt</button>
+        </div>
+        <div id="debt-summary"></div>
+      </section>
+    </div>
+
+    <!-- Results -->
+    <aside class="results" aria-labelledby="h-results">
+      <section class="card result-card" id="result-card">
+        <h2 id="h-results">Your monthly plan</h2>
+        <div id="results-empty" class="empty">Add your take-home pay to see your plan. 👆</div>
+        <div id="results-body" hidden>
+          <div class="big-numbers">
+            <div class="big needs"><span class="label">Needs</span><span class="value" id="r-needs">$0</span><span class="sub" id="r-needs-pct"></span></div>
+            <div class="big save"><span class="label">Save</span><span class="value" id="r-save">$0</span><span class="sub" id="r-save-pct"></span></div>
+            <div class="big fun" id="fun-box"><span class="label">Fun</span><span class="value" id="r-fun">$0</span><span class="sub" id="r-fun-week"></span><span class="badge" id="fun-badge" hidden></span></div>
+          </div>
+
+          <div class="bar-wrap">
+            <div class="bar" id="bar" role="img" aria-label="">
+              <div class="seg-needs" id="bar-needs"></div>
+              <div class="seg-save" id="bar-save"></div>
+              <div class="seg-fun" id="bar-fun"></div>
+            </div>
+            <div class="bar-ref" aria-hidden="true">
+              <span style="left:50%">50% needs</span>
+              <span style="left:70%">+20% save</span>
+            </div>
+            <p class="legend"><span class="dot needs"></span>Needs <span class="dot save"></span>Save <span class="dot fun"></span>Fun · dashed lines show the 50/30/20 rule</p>
+          </div>
+
+          <p class="mood" id="mood" aria-live="polite"></p>
+
+          <div class="slider-block" id="slider-block">
+            <label for="save-slider">How much of what's left goes to savings? <strong id="slider-val"></strong></label>
+            <input type="range" id="save-slider" min="0" max="100" step="1">
+            <div class="slider-ends"><span>All fun 🎉</span><button type="button" id="slider-reset" class="link">Reset to recommended</button><span>All savings 🐷</span></div>
+          </div>
+
+          <div id="save-split"></div>
+          <ul class="notes" id="notes"></ul>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="maker">
+      <img src="assets/favicon.svg" alt="" width="40" height="40">
+      <div>
+        <p class="maker-name">Made by <a href="https://cghyzel.github.io/">Chris Ghyzel</a></p>
+        <p class="maker-links">
+          <a class="pill" href="https://cghyzel.github.io/">Homepage</a>
+          <a class="pill" href="https://github.com/cghyzel/budget-calculator">Source on GitHub</a>
+          <a class="pill" href="https://www.linkedin.com/in/cghyzel/">LinkedIn</a>
+        </p>
+      </div>
+    </div>
+    <p class="disclaimer">A rule-of-thumb calculator, not financial advice. Everything you type stays in your browser.</p>
+  </footer>
+
+  <div id="fx" aria-hidden="true"></div>
+  <script src="app.js"></script>
+</body>
+</html>
