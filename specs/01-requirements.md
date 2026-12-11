@@ -109,9 +109,12 @@ Constants and formulas referred to here are in `02-design.md`.
   is at least 960px wide, inputs and the plan sit in two columns and the plan stays in view while scrolling.
 - **R-43** THE APP SHALL show a top bar with the money-bag icon and "Simple Monthly Budget" plus a "Clear all"
   pill, then the page title and a one-line intro.
-- **R-44** THE APP SHALL end with a footer holding only a "Chris Ghyzel" button linking to
-  https://cghyzel.github.io/ and a one-line disclaimer.
 - **R-45** THE APP SHALL use the money-bag icon (gold bag with a $ on a red background) as its favicon.
+
+
+- **R-51** THE APP SHALL end with a footer holding a "Chris Ghyzel" button linking to https://cghyzel.github.io/,
+  a one-line disclaimer, and "© <year> Chris Ghyzel · MIT License · Source", where Source links to
+  https://github.com/cghyzel/budget-calculator. These are the footer's only two links.
 
 ## Accessibility
 - **R-46** THE APP SHALL give every input an accessible name, announce result changes (`aria-live`), and show a
@@ -122,3 +125,4 @@ Constants and formulas referred to here are in `02-design.md`.
 ## Hosting
 - **R-48** THE APP SHALL be served by GitHub Pages from the `main` branch root of `cghyzel/budget-calculator`,
   with no build step.
+- **R-50** THE REPO SHALL carry the MIT License in `LICENSE`, and the README SHALL say so.

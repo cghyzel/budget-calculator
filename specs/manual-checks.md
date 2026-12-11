@@ -52,8 +52,9 @@ says otherwise.
 | R-41 | Colours match the table in `02-design.md`; dark mode uses the dark column. | [x] |
 | R-42 | At 375px `document.documentElement.scrollWidth` is 375; at 1280px two columns with a sticky plan. | [x] |
 | R-43 | Top bar: money-bag icon, "Simple Monthly Budget", "Clear all"; then the h1 and intro. | [x] |
-| R-44 | Footer links: only `https://cghyzel.github.io/`. | [x] |
 | R-45 | The tab shows the money-bag favicon. | [x] |
 | R-46 | Every input has a name in the accessibility tree; results are in `aria-live` regions; Tab shows focus outlines. | [x] |
 | R-47 | `validate_palette.js "#5b6fd0,#2e9a5a" --mode light --surface "#fffdf8"` and `"#7488e0,#46b574" --mode dark --surface "#24211d"` pass. | [x] |
 | R-48 | Pages source is `main` / root; the live site loads with no console errors. | [x] |
+| R-50 | `LICENSE` is the MIT License with "Copyright (c) 2026 Chris Ghyzel"; the README links to it; GitHub shows "MIT license". | [ ] after push |
+| R-51 | Footer has exactly two links, `https://cghyzel.github.io/` and `https://github.com/cghyzel/budget-calculator` (Source), plus the disclaimer and "© 2026 Chris Ghyzel · MIT License". | [x] |

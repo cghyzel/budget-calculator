@@ -14,6 +14,8 @@ Work top to bottom. A task is done when its checks in `manual-checks.md` pass an
 - [x] T-09 Retirement & investing: settings, accounts, projection, chart, notes, millionaire pop — R-22 – R-30, R-34, R-47
 - [x] T-10 Spec: `00-vision.md`, `01-requirements.md`, `02-design.md`, this file, `manual-checks.md`
 
+- [x] T-18 MIT License, and a © line with a Source link in the footer — R-50, R-51
+
 ## Publish — live 2026-12-11 at https://cghyzel.github.io/budget-calculator/
 - [x] T-11 Create public repo `cghyzel/budget-calculator`, push `main`, enable Pages from `main` / root — R-48
 - [x] T-12 Add a card to the homepage's Projects section (in `cghyzel/cghyzel.github.io`)
@@ -46,7 +48,8 @@ The decisions behind v1, as they stand. Earlier versions of these choices are in
 | Fun | No animations off switch; reduced motion still turns them off (R-35) | Owner: "you can't opt out of animations". Reduced motion is an accessibility setting for people who get motion sick, so it's kept. |
 | Look | Design system of cghyzel.github.io (R-41) | Owner's request; the portfolio should look like one person's work. |
 | Look | Money-bag icon on red, no pig (R-43, R-45) | Owner's request. Red is the homepage's link red `#9e2a2b`. |
-| Footer | Only a "Chris Ghyzel" button to the homepage (R-44) | Owner's request: no GitHub or LinkedIn links on this page. |
+| Footer | A "Chris Ghyzel" button to the homepage, the disclaimer, and "© 2026 Chris Ghyzel · MIT License · Source" (R-51; replaces R-44 and R-49) | Owner's requests: first only the homepage link, then a © line, then a Source link, matching the homepage's "© · Source" footer. Still no LinkedIn link. |
+| License | MIT (R-50) | Owner's choice: a portfolio project others may learn from and reuse, with credit. |
 | Export | Save as image drawn on a canvas, no library (R-37) | Owner's request; a library would mean a third-party download (R-40). Share sheet on phones so it can go straight to Photos. |
 | Retirement | Roth IRA, Traditional IRA and Brokerage, all assumed in an S&P 500 index fund at 8% a year, editable (R-22, R-23) | Owner's request. 8% is below the long-run ~10% nominal average, as a cautious assumption. |
 | Retirement | Monthly compounding at the equivalent monthly rate (R-24) | 8% a year compounds to exactly 8% a year; matches the closed-form annuity formula to the dollar. |

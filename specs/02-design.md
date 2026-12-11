@@ -12,8 +12,9 @@ index.html          the page
 style.css           all styles
 app.js              state, math, rendering, animations, image export
 assets/icon.svg     money-bag icon: favicon and top bar (R-43, R-45)
-assets/favicon.svg  CG monogram for the footer button (R-44)
+assets/favicon.svg  CG monogram for the footer button (R-51)
 assets/bean.svg     drawn bean, used where the 🫘 emoji is missing (R-36)
+LICENSE             MIT License (R-50)
 README.md           what it is and how the split works
 specs/              this spec
 ```
@@ -30,7 +31,7 @@ main.layout                   2 columns at >= 960px, stacked below (R-42)
     section 04 Debts           ul#debt-list rows, summary table, strategy pills, payoff box (R-14 – R-18)
     section 05 Retirement      settings, 3 account rows, total, chart, table, notes, source (R-22 – R-30)
   aside.results (sticky)       Needs/Save/Fun, bar, verdict, slider, save split, notes, Save as image
-footer.site-footer             "Chris Ghyzel" pill → homepage; disclaimer (R-44)
+footer.site-footer             "Chris Ghyzel" pill → homepage; disclaimer; © line with Source link (R-51)
 div#fx                         fixed layer for emoji animations (R-31 – R-34)
 ```
 

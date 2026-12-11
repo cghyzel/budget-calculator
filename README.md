@@ -88,4 +88,4 @@ python -m http.server 8000
 
 Not financial advice.
 
-Made by [Chris Ghyzel](https://cghyzel.github.io/).
+Made by [Chris Ghyzel](https://cghyzel.github.io/). Released under the [MIT License](LICENSE).
