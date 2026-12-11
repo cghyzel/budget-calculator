@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#9e2a2b"/>
+  <!-- money bag -->
+  <path d="M23 8c3 2 5 1 6-1 1 2 4 2 6 0 1 2 3 3 6 1l-4 11H27z" fill="#f2c14e" stroke="#7a4b00" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M28 21C17 25 11 36 12 45c1 8 9 12 20 12s19-4 20-12c1-9-5-20-16-24z" fill="#f2c14e" stroke="#7a4b00" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="24" y="17.5" width="16" height="5" rx="2.5" fill="#8a5a00"/>
+  <text x="32" y="51" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="24" font-weight="700" fill="#7a4b00">$</text>
+</svg>

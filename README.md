@@ -21,7 +21,7 @@ Plain HTML, CSS and JavaScript: no build step, no dependencies, no tracking. Eve
   - when needs are under 50%, you get a confetti burst;
   - when a payoff plan clears all your debt, 🔗💥 pops up.
 
-  They respect `prefers-reduced-motion`, and you can turn them off.
+  They always play, except on devices set to reduce motion (`prefers-reduced-motion`), an accessibility setting.
 
 ## How the split is calculated
 

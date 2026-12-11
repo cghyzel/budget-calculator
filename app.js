@@ -53,7 +53,7 @@
     expenses: DEFAULT_EXPENSES.map((name) => ({ id: uid(), name, amount: '' })),
     debts: [],
     hh: { adults: 1, teens: 0, kids: 0, little: 0 },
-    savePct: null, strategy: 'avalanche', anim: true,
+    savePct: null, strategy: 'avalanche',
   });
   let state = load();
   function load() {
@@ -374,7 +374,7 @@
     let payoff;
     if (plan) {
       const saved = baseInterest !== null ? baseInterest - plan.interest : null;
-      const chainsClass = lastDebtFree === false && state.anim && !reduceMotion.matches ? 'chains pop' : 'chains';
+      const chainsClass = lastDebtFree === false && canAnimate() ? 'chains pop' : 'chains';
       payoff = `<div class="payoff"><p>With this plan you're debt-free in</p>
         <p class="date">${monthsFromNow(plan.months)} <span class="${chainsClass}" aria-hidden="true">🔗💥</span></p>
         <p>${duration(plan.months)} · ${money(plan.interest)} total interest${saved && saved > 1 ? ` · <strong>${money(saved)} less</strong> than paying only the minimums` : ''}${neverRows.length && !baseInterest ? ' · minimums alone would never pay it all off' : ''}</p></div>`;
@@ -397,7 +397,8 @@
   }
 
   /* ---------- fun animations ---------- */
-  const canAnimate = () => state.anim && !reduceMotion.matches;
+  // Always on, except for people whose device asks for reduced motion (accessibility setting).
+  const canAnimate = () => !reduceMotion.matches;
 
   function scheduleBand(band) {
     clearTimeout(bandTimer);
@@ -471,18 +472,11 @@
   }
 
   /* ---------- wiring ---------- */
-  function renderAnimButton() {
-    const a = $('anim-toggle');
-    a.textContent = state.anim ? '🔊 Animations on' : '🔇 Animations off';
-    a.setAttribute('aria-pressed', String(state.anim));
-  }
-
   function renderAll() {
     $('pay').value = prettyNumber(state.pay);
     $('current-savings').value = prettyNumber(state.savings);
     document.querySelectorAll('input[name=freq]').forEach((r) => { r.checked = r.value === state.freq; });
     $('hh-adults').value = state.hh.adults; $('hh-teens').value = state.hh.teens; $('hh-kids').value = state.hh.kids; $('hh-little').value = state.hh.little;
-    renderAnimButton();
     renderLists();
     compute();
   }
@@ -530,10 +524,6 @@
   $('save-slider').addEventListener('input', (e) => { state.savePct = Number(e.target.value) / 100; update(); });
   $('slider-reset').addEventListener('click', () => { state.savePct = null; update(); $('save-slider').focus(); });
 
-  $('anim-toggle').addEventListener('click', () => {
-    state.anim = !state.anim; save(); renderAnimButton();
-    if (!state.anim) $('fx').replaceChildren();
-  });
   $('clear-all').addEventListener('click', () => {
     if (!confirm('Clear everything and start over?')) return;
     state = defaults(); save(); lastBand = undefined; lastDebtFree = undefined; renderAll();

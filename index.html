@@ -5,23 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simple Monthly Budget</title>
   <meta name="description" content="Enter your take-home pay, bills and debts. Get how much to save, how much is fun money, a debt payoff plan, and how your groceries compare to USDA food plans.">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <span class="logo" aria-hidden="true">🐷</span>
-      <div>
-        <h1>Simple Monthly Budget</h1>
-        <p class="tagline">Put in your pay and your bills. Find out how much to save and how much is yours to have fun with.</p>
-      </div>
-    </div>
-    <div class="top-actions">
-      <button type="button" id="anim-toggle" class="ghost" aria-pressed="true">🔊 Animations on</button>
-      <button type="button" id="clear-all" class="ghost">Clear all</button>
-    </div>
+  <header class="topbar">
+    <a class="brand" href="./"><img class="logo" src="assets/icon.svg" alt="" width="30" height="30">Simple Monthly Budget</a>
+    <button type="button" id="clear-all" class="pill">Clear all</button>
   </header>
+
+  <section class="intro">
+    <h1>Simple Monthly Budget</h1>
+    <p class="bio">Put in your pay and your bills. Find out how much to save and how much is yours to have fun with.</p>
+  </section>
 
   <main class="layout">
     <div class="inputs">
@@ -120,7 +116,7 @@
           <div class="slider-block" id="slider-block">
             <label for="save-slider">How much of what's left goes to savings? <strong id="slider-val"></strong></label>
             <input type="range" id="save-slider" min="0" max="100" step="1">
-            <div class="slider-ends"><span>All fun 🎉</span><button type="button" id="slider-reset" class="link">Reset to recommended</button><span>All savings 🐷</span></div>
+            <div class="slider-ends"><span>All fun 🎉</span><button type="button" id="slider-reset" class="link">Reset to recommended</button><span>All savings 💰</span></div>
           </div>
 
           <div id="save-split"></div>
@@ -131,17 +127,7 @@
   </main>
 
   <footer class="site-footer">
-    <div class="maker">
-      <img src="assets/favicon.svg" alt="" width="40" height="40">
-      <div>
-        <p class="maker-name">Made by <a href="https://cghyzel.github.io/">Chris Ghyzel</a></p>
-        <p class="maker-links">
-          <a class="pill" href="https://cghyzel.github.io/">Homepage</a>
-          <a class="pill" href="https://github.com/cghyzel/budget-calculator">Source on GitHub</a>
-          <a class="pill" href="https://www.linkedin.com/in/cghyzel/">LinkedIn</a>
-        </p>
-      </div>
-    </div>
+    <a class="social-btn" href="https://cghyzel.github.io/"><img src="assets/favicon.svg" alt="" width="18" height="18">Chris Ghyzel</a>
     <p class="disclaimer">A rule-of-thumb calculator, not financial advice. Everything you type stays in your browser.</p>
   </footer>
 
