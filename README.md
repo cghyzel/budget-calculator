@@ -6,6 +6,8 @@ Plain HTML, CSS and JavaScript: no build step, no dependencies, no tracking. Eve
 
 **Live:** https://cghyzel.github.io/budget-calculator/
 
+<img src="assets/screenshot.png" width="400" alt="Simple Monthly Budget: a finished plan for $4,000 a month, split into $2,190 for needs, $800 to save and $1,010 for fun.">
+
 ## Features
 
 - **Pay in any rhythm:** weekly, every two weeks, monthly or yearly, converted to monthly.

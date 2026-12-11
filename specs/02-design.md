@@ -14,6 +14,7 @@ app.js              state, math, rendering, animations, image export
 assets/icon.svg     money-bag icon: favicon and top bar (R-43, R-45)
 assets/favicon.svg  CG monogram for the footer button (R-51)
 assets/bean.svg     drawn bean, used where the 🫘 emoji is missing (R-36)
+assets/screenshot.png  README picture: the homepage card's still (cghyzel.github.io images/budget-calculator.png)
 LICENSE             MIT License (R-50)
 README.md           what it is and how the split works
 specs/              this spec
