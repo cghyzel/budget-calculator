@@ -269,7 +269,8 @@ input[type=range] { width: 100%; accent-color: var(--seal); }
 }
 
 .export-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.pill.export { font-size: .9rem; padding: 6px 16px; }
+.pill.export { font-size: .9rem; padding: 6px 16px; display: inline-flex; align-items: center; gap: 7px; }
+.dl-icon { width: 15px; height: 15px; flex: none; }
 .export-status { font-family: var(--mono); font-size: .75rem; color: var(--muted); }
 
 /* footer, as the homepage's .site-footer */
