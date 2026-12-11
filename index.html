@@ -84,6 +84,32 @@
         </div>
         <div id="debt-summary"></div>
       </section>
+
+      <!-- 5. Retirement -->
+      <section class="card" aria-labelledby="h-ret">
+        <h2 id="h-ret"><span class="step">5</span> Retirement &amp; investing</h2>
+        <p class="hint">Money in a Roth IRA, Traditional IRA or regular brokerage account, invested in an S&amp;P 500 index fund. See what it could grow to by the time you retire.</p>
+        <div class="ret-settings">
+          <label class="counter"><span>Your age</span><input id="ret-age" aria-label="Your age" type="number" min="16" max="90" inputmode="numeric" placeholder="30"></label>
+          <label class="counter"><span>Retire at</span><input id="ret-retire" aria-label="Retire at age" type="number" min="30" max="90" inputmode="numeric" value="65"></label>
+          <label class="counter"><span>Yearly return</span><span class="pct"><input id="ret-rate" aria-label="Expected yearly return, percent" type="text" inputmode="decimal" value="8"><span class="suffix" aria-hidden="true">%</span></span></label>
+          <label class="counter"><span>Tax in retirement <small>(Traditional)</small></span><span class="pct"><input id="ret-tax" aria-label="Tax rate in retirement on Traditional IRA withdrawals, percent" type="text" inputmode="decimal" value="12"><span class="suffix" aria-hidden="true">%</span></span></label>
+        </div>
+        <div class="acct-head" aria-hidden="true"><span>Account</span><span>Balance now</span><span>Add each month</span></div>
+        <ul class="rows accts" id="acct-list">
+          <li class="row" data-acct="roth"><span class="acct-name">Roth IRA <small>tax-free later</small></span>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" data-field="bal" data-money placeholder="0" aria-label="Roth IRA balance now"></span>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" data-field="add" data-money placeholder="0" aria-label="Roth IRA amount to add each month"></span></li>
+          <li class="row" data-acct="trad"><span class="acct-name">Traditional IRA <small>taxed later</small></span>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" data-field="bal" data-money placeholder="0" aria-label="Traditional IRA balance now"></span>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" data-field="add" data-money placeholder="0" aria-label="Traditional IRA amount to add each month"></span></li>
+          <li class="row" data-acct="brk"><span class="acct-name">Brokerage <small>regular account</small></span>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" data-field="bal" data-money placeholder="0" aria-label="Brokerage balance now"></span>
+            <span class="money"><span class="prefix" aria-hidden="true">$</span><input type="text" inputmode="decimal" autocomplete="off" data-field="add" data-money placeholder="0" aria-label="Brokerage amount to add each month"></span></li>
+        </ul>
+        <div id="ret-results" aria-live="polite"></div>
+        <p class="source">8% a year is an assumption, not a promise. The S&amp;P 500 has averaged about 10% a year over the long run before inflation, with some years well below zero. 2026 IRA limit: <a href="https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500">$7,500 a year</a> across Roth and Traditional combined ($8,600 at 50+). You can't put money into a Roth IRA directly once your income is above $168,000 (single) or $252,000 (married filing jointly); the amount allowed starts shrinking at $153,000 / $242,000.</p>
+      </section>
     </div>
 
     <!-- Results -->

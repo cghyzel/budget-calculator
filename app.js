@@ -54,12 +54,18 @@
     debts: [],
     hh: { adults: 1, teens: 0, kids: 0, little: 0 },
     savePct: null, strategy: 'avalanche',
+    ret: { age: '', retire: '65', rate: '8', tax: '12', roth: { bal: '', add: '' }, trad: { bal: '', add: '' }, brk: { bal: '', add: '' } },
   });
   let state = load();
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (s && Array.isArray(s.expenses)) return { ...defaults(), ...s, hh: { ...defaults().hh, ...s.hh } };
+      if (s && Array.isArray(s.expenses)) {
+        const d = defaults(); const r = s.ret || {};
+        const ret = { ...d.ret, ...r };
+        for (const k of ['roth', 'trad', 'brk']) ret[k] = { ...d.ret[k], ...r[k] };
+        return { ...d, ...s, hh: { ...d.hh, ...s.hh }, ret };
+      }
     } catch { /* ignore broken storage */ }
     return defaults();
   }
@@ -135,6 +141,26 @@
     }
     return null;
   }
+
+  /* ---------- retirement projection ---------- */
+  const IRA_LIMIT = 7500;      // 2026, Roth + Traditional combined (IRS IR-2025-111)
+  const IRA_CATCHUP = 1100;    // extra at age 50+
+  const INFLATION = 0.03;
+  const ACCOUNTS = [['roth', 'Roth IRA'], ['trad', 'Traditional IRA'], ['brk', 'Brokerage']];
+
+  // Monthly compounding at an annual rate; one point per year.
+  function project(bal, add, ratePct, years) {
+    const r = Math.pow(1 + ratePct / 100, 1 / 12) - 1;
+    let total = bal, put = bal;
+    const pts = [{ put, total }];
+    for (let m = 1; m <= years * 12; m++) {
+      total = total * (1 + r) + add; put += add;
+      if (m % 12 === 0) pts.push({ put, total });
+    }
+    return pts;
+  }
+
+  const compact = (n) => (n >= 1e6 ? `$${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : money(n));
 
   const monthsFromNow = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + n); return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
   function duration(m) {
@@ -243,6 +269,7 @@
 
     renderGroceries(expenses);
     const plan = renderDebts(debts, saveAmt, savings);
+    const ret = renderRetirement(income > 0 ? saveAmt : null);
 
     const has = income > 0;
     $('results-empty').hidden = has;
@@ -321,6 +348,7 @@
     }
     if (debtMins > 0) notes.push(`<li>Debt minimums take ${money(debtMins)} a month, included in your needs.</li>`);
     if (plan && plan.months && !over) notes.push(`<li>Debt-free by ${monthsFromNow(plan.months)} on this plan.</li>`);
+    if (ret && ret.monthly > 0) notes.push(`<li>Investing ${money(ret.monthly)} a month could grow to about ${money(ret.total)} by age ${ret.retire}.</li>`);
     if (fun > 0) notes.push(`<li>Fun money is ${money(fun)} a month: dinners out, hobbies, trips, whatever you like. No guilt.</li>`);
     $('notes').innerHTML = notes.join('');
 
@@ -331,10 +359,138 @@
       bills: expenses.filter((e) => e.amount > 0),
       debts: debts.filter((d) => d.balance > 0),
       debtFree: plan && plan.months ? monthsFromNow(plan.months) : null,
+      ret,
     };
     scheduleBand(band);
   }
   let lastPlan = null;
+
+  let lastMillion;
+
+  function renderRetirement(saveAmt) {
+    const r = state.ret; const box = $('ret-results');
+    const age = Math.floor(Number(r.age) || 0), retire = Math.floor(Number(r.retire) || 0);
+    const rate = Math.min(30, parseMoney(r.rate)), tax = Math.min(60, parseMoney(r.tax)) / 100;
+    const accts = ACCOUNTS.map(([key, name]) => ({ key, name, bal: parseMoney(r[key].bal), add: parseMoney(r[key].add) }));
+    const monthly = sum(accts, (a) => a.add);
+    const anything = accts.some((a) => a.bal || a.add);
+    if (!anything) { box.innerHTML = ''; lastMillion = false; return null; }
+    if (!age) { box.innerHTML = '<p class="bench-verdict">Enter your age to see what this grows to.</p>'; lastMillion = false; return null; }
+    const years = retire - age;
+    if (years <= 0) { box.innerHTML = '<p class="bench-verdict">Your retirement age needs to be later than your age.</p>'; lastMillion = false; return null; }
+
+    for (const a of accts) { a.pts = project(a.bal, a.add, rate, years); a.end = a.pts[years]; }
+    const series = Array.from({ length: years + 1 }, (_, i) => ({
+      age: age + i, put: sum(accts, (a) => a.pts[i].put), total: sum(accts, (a) => a.pts[i].total),
+    }));
+    const end = series[years];
+    const trad = accts.find((a) => a.key === 'trad').end.total;
+    const afterTax = end.total - trad * tax;
+    const todays = end.total / Math.pow(1 + INFLATION, years);
+    const income4 = end.total * 0.04 / 12;
+    const iraYear = (accts[0].add + accts[1].add) * 12;
+    const limit = IRA_LIMIT + (age >= 50 ? IRA_CATCHUP : 0);
+    const million = end.total >= 1e6;
+    const popMillion = million && lastMillion === false && canAnimate();
+
+    const facts = [];
+    if (iraYear > limit) facts.push(`<li class="bad">You're adding ${money(iraYear)} a year to IRAs. The 2026 limit is ${money(limit)} across Roth and Traditional combined; put the rest in the brokerage account.</li>`);
+    if (saveAmt === null) { /* no pay entered yet: nothing to compare against */ } else if (monthly > 0 && monthly > saveAmt) facts.push(`<li class="bad">You're investing ${money(monthly)} a month, more than your ${money(saveAmt)} Save amount. Lower it, or trim a bill.</li>`);
+    else if (monthly > 0) facts.push(`<li>That's ${money(monthly)} of your ${money(saveAmt)} monthly Save. The rest builds your emergency fund${state.debts.length ? ' and pays down debt' : ''}.</li>`);
+    facts.push(`<li>In today's dollars (3% yearly inflation), ${money(end.total)} is worth about <strong>${money(todays)}</strong>.</li>`);
+    facts.push(`<li>Using the 4% rule, that could pay about <strong>${money(income4)} a month</strong> in retirement.</li>`);
+    if (trad > 0) facts.push(`<li>Traditional IRA withdrawals are taxed as income. At ${Math.round(tax * 100)}%, your total is about ${money(afterTax)} after that tax. Roth IRA withdrawals in retirement are tax-free.</li>`);
+
+    CH.w = Math.max(300, Math.min(720, box.clientWidth || 560)); // draw at real width so text stays readable
+    box.innerHTML = `<div class="ret-out">
+      <div class="ret-total"><span class="value">${money(end.total)}</span><span class="when">at age ${retire}, in ${years} year${years > 1 ? 's' : ''}, at ${rate}% a year</span>
+        ${million ? `<span class="millionaire${popMillion ? ' pop' : ''}">Millionaire by ${retire} 🏖️</span>` : ''}</div>
+      ${growthChart(series)}
+      <table class="ret-table"><thead><tr><th>Account</th><th>You put in</th><th>Growth</th><th>At ${retire}</th></tr></thead><tbody>
+        ${accts.filter((a) => a.bal || a.add).map((a) => `<tr><td>${a.name}</td><td>${money(a.end.put)}</td><td>${money(a.end.total - a.end.put)}</td><td>${money(a.end.total)}</td></tr>`).join('')}
+        <tr class="sum"><td>Total</td><td>${money(end.put)}</td><td>${money(end.total - end.put)}</td><td>${money(end.total)}</td></tr>
+      </tbody></table>
+      <ul class="ret-facts">${facts.join('')}</ul></div>`;
+    bindChart(series);
+    if (popMillion) { const b = box.querySelector('.millionaire'); if (b) confetti(b, ['💰', '🏖️', '🎉', '✨', '🍹']); }
+    lastMillion = million;
+    return { total: end.total, retire, rate, monthly, years };
+  }
+
+  // Stacked area: what you put in (bottom) and growth (top). Hover for a crosshair + tooltip.
+  const CH = { w: 560, h: 220, l: 50, r: 96, t: 10, b: 26 };
+  function growthChart(s) {
+    const { w, h, l, r, t, b } = CH; const pw = w - l - r, ph = h - t - b;
+    const maxY = niceMax(s[s.length - 1].total);
+    const x = (i) => l + (s.length === 1 ? 0 : (i / (s.length - 1)) * pw);
+    const y = (v) => t + ph - (v / maxY) * ph;
+    const line = (k) => s.map((p, i) => `${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(' L');
+    const base = `L${x(s.length - 1).toFixed(1)},${y(0)} L${x(0).toFixed(1)},${y(0)} Z`;
+    const putPath = `M${line('put')} ${base}`;
+    const growPath = `M${line('total')} L${s.map((p, i) => `${x(i).toFixed(1)},${y(p.put).toFixed(1)}`).reverse().join(' L')} Z`;
+    const step = niceStep(s[s.length - 1].total);
+    const ticks = Array.from({ length: Math.round(maxY / step) + 1 }, (_, i) => i * step);
+    const xStep = Math.max(1, Math.ceil((s.length - 1) / 6 / 5) * 5);
+    const xt = s.map((p, i) => i).filter((i) => i % xStep === 0 || i === s.length - 1).filter((i, k, a) => i === s.length - 1 || a[a.length - 1] - i >= xStep / 2);
+    const last = s[s.length - 1];
+    // direct labels at the right end, kept at least 26px apart
+    let yG = (y(last.total) + y(last.put)) / 2, yP = (y(last.put) + y(0)) / 2;
+    if (yP - yG < 26) { const mid = (yG + yP) / 2; yG = mid - 13; yP = mid + 13; }
+    const desc = `Growth from ${compact(s[0].total)} at age ${s[0].age} to ${compact(last.total)} at age ${last.age}: ${compact(last.put)} put in, ${compact(last.total - last.put)} growth.`;
+    return `<div class="chart" id="growth-chart">
+      <div class="chart-legend"><span><i style="background:var(--put)"></i>You put in</span><span><i style="background:var(--grow)"></i>Growth</span></div>
+      <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${desc}">
+        ${ticks.map((v) => `<line class="grid" x1="${l}" x2="${l + pw}" y1="${y(v)}" y2="${y(v)}"/><text class="axis" x="${l - 6}" y="${y(v) + 3}" text-anchor="end">${compact(v)}</text>`).join('')}
+        ${xt.map((i) => `<text class="axis" x="${x(i)}" y="${h - 8}" text-anchor="middle">${s[i].age}</text>`).join('')}
+        <path class="a-grow" d="${growPath}"/>
+        <path class="a-put" d="${putPath}"/>
+        <path class="gap" d="M${line('put')}"/>
+        <text class="end-label" x="${l + pw + 8}" y="${yG + 4}">Growth ${compact(last.total - last.put)}</text>
+        <text class="end-label" x="${l + pw + 8}" y="${yP + 4}">Put in ${compact(last.put)}</text>
+        <g class="hover" visibility="hidden"><line class="cross" y1="${t}" y2="${t + ph}"/><circle class="dot" r="4.5" style="fill:var(--grow)"/><circle class="dot" r="4.5" style="fill:var(--put)"/></g>
+        <rect class="hit" x="${l}" y="${t}" width="${pw}" height="${ph}"/>
+      </svg>
+      <div class="chart-tip" hidden></div>
+      <details><summary>Show as a table</summary><table class="ret-table"><thead><tr><th>Age</th><th>Put in</th><th>Growth</th><th>Total</th></tr></thead><tbody>
+        ${s.filter((p, i) => i % 5 === 0 || i === s.length - 1).map((p) => `<tr><td>${p.age}</td><td>${money(p.put)}</td><td>${money(p.total - p.put)}</td><td>${money(p.total)}</td></tr>`).join('')}
+      </tbody></table></details></div>`;
+  }
+
+  // Round tick step (1, 2, 2.5 or 5 × 10^n) giving 3–5 gridlines; the axis top is a whole number of steps.
+  function niceStep(v) {
+    if (v <= 0) return 250;
+    const rough = v / 4; const mag = Math.pow(10, Math.floor(Math.log10(rough)));
+    for (const m of [1, 2, 2.5, 5, 10]) if (m * mag >= rough) return m * mag;
+    return 10 * mag;
+  }
+  const niceMax = (v) => { const st = niceStep(v); return Math.max(st, Math.ceil(v / st) * st); };
+
+  function bindChart(s) {
+    const root = $('growth-chart'); if (!root) return;
+    const svg = root.querySelector('svg'), tip = root.querySelector('.chart-tip'), g = svg.querySelector('.hover');
+    const [cross, dotG, dotP] = g.children;
+    const { w, h, l, r, t, b } = CH; const pw = w - l - r, ph = h - t - b;
+    const maxY = niceMax(s[s.length - 1].total);
+    const show = (ev) => {
+      const box = svg.getBoundingClientRect(); const k = box.width / w;
+      const vx = (ev.clientX - box.left) / k;
+      const i = Math.max(0, Math.min(s.length - 1, Math.round(((vx - l) / pw) * (s.length - 1))));
+      const p = s[i]; const px = l + (s.length === 1 ? 0 : (i / (s.length - 1)) * pw);
+      const yy = (v) => t + ph - (v / maxY) * ph;
+      g.setAttribute('visibility', 'visible');
+      cross.setAttribute('x1', px); cross.setAttribute('x2', px);
+      dotG.setAttribute('cx', px); dotG.setAttribute('cy', yy(p.total));
+      dotP.setAttribute('cx', px); dotP.setAttribute('cy', yy(p.put));
+      tip.hidden = false;
+      tip.innerHTML = `<b>Age ${p.age}</b><div><i style="background:var(--grow)"></i>Growth ${money(p.total - p.put)}</div><div><i style="background:var(--put)"></i>Put in ${money(p.put)}</div><div><strong>Total ${money(p.total)}</strong></div>`;
+      const cb = root.getBoundingClientRect();
+      tip.style.left = `${Math.min(cb.width - 70, Math.max(70, box.left - cb.left + px * k))}px`;
+      tip.style.top = `${box.top - cb.top + yy(p.total) * k - 10}px`;
+    };
+    const hide = () => { g.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+    const hit = svg.querySelector('.hit');
+    hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show); hit.addEventListener('pointerleave', hide);
+  }
 
   function renderGroceries(expenses) {
     const hh = state.hh;
@@ -458,10 +614,9 @@
     }, 46, 7500);
   }
 
-  function confetti() {
-    const r = $('fun-box').getBoundingClientRect();
+  function confetti(from = $('fun-box'), emoji = ['🎉', '💸', '🥳', '🍣', '✨', '🎊']) {
+    const r = from.getBoundingClientRect();
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const emoji = ['🎉', '💸', '🥳', '🍣', '✨', '🎊'];
     spawn((i) => {
       const s = document.createElement('span');
       s.className = 'confetti';
@@ -573,6 +728,7 @@
     const facts = [];
     if (p.toDebt > 0) facts.push(`Savings split: ${money(p.toSavings)} to savings, ${money(p.toDebt)} extra to debt`);
     if (p.debtFree && !p.over) facts.push(`Debt-free by ${p.debtFree} 🔗💥`);
+    if (p.ret) facts.push(`Retirement: ${p.ret.monthly ? `investing ${money(p.ret.monthly)} a month, ` : ''}about ${money(p.ret.total)} by age ${p.ret.retire} at ${p.ret.rate}% a year`);
     for (const f of facts) { for (const l of wrapText(ctx, f, inner)) { ctx.fillText(l, pad, y + 6); y += 20; } }
     if (facts.length) y += 10;
 
@@ -640,6 +796,11 @@
     $('current-savings').value = prettyNumber(state.savings);
     document.querySelectorAll('input[name=freq]').forEach((r) => { r.checked = r.value === state.freq; });
     $('hh-adults').value = state.hh.adults; $('hh-teens').value = state.hh.teens; $('hh-kids').value = state.hh.kids; $('hh-little').value = state.hh.little;
+    $('ret-age').value = state.ret.age; $('ret-retire').value = state.ret.retire; $('ret-rate').value = state.ret.rate; $('ret-tax').value = state.ret.tax;
+    document.querySelectorAll('#acct-list li[data-acct]').forEach((li) => {
+      const a = state.ret[li.dataset.acct];
+      li.querySelectorAll('input[data-field]').forEach((i) => { i.value = prettyNumber(a[i.dataset.field]); });
+    });
     renderLists();
     compute();
   }
@@ -648,6 +809,14 @@
   $('current-savings').addEventListener('input', (e) => { state.savings = e.target.value; update(); });
   for (const id of ['pay', 'current-savings']) $(id).addEventListener('blur', (e) => { e.target.value = prettyNumber(e.target.value); });
   document.querySelectorAll('input[name=freq]').forEach((r) => r.addEventListener('change', () => { state.freq = r.value; update(); }));
+
+  const retKeys = { 'ret-age': 'age', 'ret-retire': 'retire', 'ret-rate': 'rate', 'ret-tax': 'tax' };
+  for (const [id, key] of Object.entries(retKeys)) $(id).addEventListener('input', (e) => { state.ret[key] = e.target.value; update(); });
+  $('acct-list').addEventListener('input', (e) => {
+    const li = e.target.closest('li[data-acct]'); if (!li || !e.target.dataset.field) return;
+    state.ret[li.dataset.acct][e.target.dataset.field] = e.target.value; update();
+  });
+  $('acct-list').addEventListener('focusout', (e) => { if (e.target.matches('[data-money]')) e.target.value = prettyNumber(e.target.value); });
 
   const hhKeys = { 'hh-adults': 'adults', 'hh-teens': 'teens', 'hh-kids': 'kids', 'hh-little': 'little' };
   for (const [id, key] of Object.entries(hhKeys)) {
@@ -685,6 +854,11 @@
   });
 
   $('save-image').addEventListener('click', saveImage);
+  let resizeTimer; let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return; lastWidth = window.innerWidth;
+    clearTimeout(resizeTimer); resizeTimer = setTimeout(compute, 150);
+  });
   $('save-slider').addEventListener('input', (e) => { state.savePct = Number(e.target.value) / 100; update(); });
   $('slider-reset').addEventListener('click', () => { state.savePct = null; update(); $('save-slider').focus(); });
 
@@ -696,5 +870,5 @@
   renderAll();
 
   // exposed for quick checks in the console
-  window.budgetMath = { recommendSave, minimumOnly, payoffPlan, groceryPlans, householdFactor };
+  window.budgetMath = { recommendSave, minimumOnly, payoffPlan, groceryPlans, householdFactor, project };
 })();
