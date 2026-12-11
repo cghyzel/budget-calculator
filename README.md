@@ -15,6 +15,7 @@ Plain HTML, CSS and JavaScript: no build step, no dependencies, no tracking. Eve
   - shows how long each debt takes on minimum payments alone, and warns when it never pays off;
   - builds a payoff plan using highest interest first or smallest balance first;
   - gives a debt-free date and how much interest you save.
+- **Save as image:** downloads a PNG summary of your plan (on phones, opens the share sheet).
 - **Grocery benchmark:** what USDA's Thrifty, Low-cost, Moderate and Liberal food plans expect a household your size to spend, and where you land.
 - **Fun animations:**
   - when needs take up 70% or more of your pay, 🍚 and 🫘 rain down the screen (rice and beans mode);

@@ -324,8 +324,17 @@
     if (fun > 0) notes.push(`<li>Fun money is ${money(fun)} a month: dinners out, hobbies, trips, whatever you like. No guilt.</li>`);
     $('notes').innerHTML = notes.join('');
 
+    lastPlan = {
+      income, needs, saveAmt, fun, band, over, leftover, savings,
+      toSavings: highDebt && saveAmt > 0 && savings >= STARTER_FUND ? toSavings : saveAmt,
+      toDebt: highDebt && saveAmt > 0 && savings >= STARTER_FUND ? saveAmt - toSavings : 0,
+      bills: expenses.filter((e) => e.amount > 0),
+      debts: debts.filter((d) => d.balance > 0),
+      debtFree: plan && plan.months ? monthsFromNow(plan.months) : null,
+    };
     scheduleBand(band);
   }
+  let lastPlan = null;
 
   function renderGroceries(expenses) {
     const hh = state.hh;
@@ -471,6 +480,160 @@
     spawn(() => { const c = document.createElement('div'); c.className = 'caption-pop'; c.innerHTML = text; return c; }, 1, 3400);
   }
 
+  /* ---------- save the plan as an image ---------- */
+  const IMG = { w: 600, pad: 24, scale: 2, paper: '#f7f2e8', card: '#fffdf8', ink: '#231f1a', muted: '#6b635a', line: '#d9cfbf', seal: '#7a1f1f', link: '#9e2a2b', needs: '#6b635a', save: '#3f6f4a', fun: '#b06d12', warnBg: '#f6e4dc', okBg: '#e9efe2' };
+  const SANS = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
+
+  function wrapText(ctx, text, maxW) {
+    const words = text.split(' '); const lines = []; let line = '';
+    for (const w of words) {
+      const t = line ? `${line} ${w}` : w;
+      if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+
+  // Draws the plan; returns the height used. Called once to measure, once to paint.
+  function drawPlan(ctx, p, icon) {
+    const { w, pad } = IMG; const inner = w - pad * 2;
+    const font = (size, weight = 400, fam = SANS) => { ctx.font = `${weight} ${size}px ${fam}`; };
+    ctx.textBaseline = 'alphabetic';
+
+    // background + top bar
+    ctx.fillStyle = IMG.paper; ctx.fillRect(0, 0, w, 4000);
+    ctx.fillStyle = IMG.card; ctx.fillRect(0, 0, w, 54);
+    ctx.fillStyle = IMG.seal; ctx.fillRect(0, 54, w, 2);
+    if (icon) ctx.drawImage(icon, pad, 12, 30, 30);
+    font(16, 700); ctx.fillStyle = IMG.ink; ctx.textAlign = 'left'; ctx.fillText('Simple Monthly Budget', pad + 40, 33);
+    font(11, 400, MONO); ctx.fillStyle = IMG.muted; ctx.textAlign = 'right';
+    ctx.fillText(new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }), w - pad, 32);
+    ctx.textAlign = 'left';
+
+    let y = 98;
+    font(30, 800); ctx.fillStyle = IMG.ink; ctx.fillText('My monthly plan', pad, y);
+    y += 28; font(15); ctx.fillStyle = IMG.muted; ctx.fillText(`Take-home pay: ${money(p.income)} a month`, pad, y);
+
+    // three big numbers
+    y += 20; const gap = 10; const bw = (inner - gap * 2) / 3; const bh = 86;
+    const boxes = [['Needs', p.needs, IMG.ink, IMG.needs, `${pct(p.needs / p.income)} of pay`],
+      ['Save', p.saveAmt, IMG.save, IMG.save, `${pct(p.saveAmt / p.income)} of pay`],
+      ['Fun', p.fun, IMG.fun, IMG.fun, `≈ ${money(p.fun * 12 / 52)} a week`]];
+    boxes.forEach(([label, val, color, accent, sub], i) => {
+      const x = pad + i * (bw + gap);
+      roundRect(ctx, x, y, bw, bh, 8, IMG.card, IMG.line);
+      ctx.fillStyle = accent; ctx.fillRect(x + 1, y, bw - 2, 3);
+      font(11, 400, MONO); ctx.fillStyle = IMG.muted; ctx.fillText(label, x + 12, y + 22);
+      font(26, 800); ctx.fillStyle = color; ctx.fillText(money(val), x + 12, y + 54);
+      font(10.5, 400, MONO); ctx.fillStyle = IMG.muted; ctx.fillText(sub, x + 12, y + 73);
+    });
+    y += bh + 16;
+
+    // stacked bar
+    const barH = 26;
+    ctx.save(); ctx.beginPath(); ctx.roundRect(pad, y, inner, barH, 6); ctx.clip();
+    ctx.fillStyle = IMG.card; ctx.fillRect(pad, y, inner, barH);
+    const parts = p.over ? [[1, IMG.link, '']] : [[p.needs / p.income, IMG.needs], [p.saveAmt / p.income, IMG.save], [p.fun / p.income, IMG.fun]];
+    let bx = pad; font(11, 400, MONO); ctx.textAlign = 'center';
+    for (const [f, color] of parts) {
+      const pw = inner * Math.max(0, Math.min(1, f));
+      ctx.fillStyle = color; ctx.fillRect(bx, y, pw, barH);
+      if (f >= 0.09) { ctx.fillStyle = '#fffdf8'; ctx.fillText(pct(f), bx + pw / 2, y + 17); }
+      bx += pw;
+    }
+    ctx.restore(); ctx.textAlign = 'left';
+    y += barH + 18;
+
+    // mood
+    const moodText = {
+      over: `Over budget by ${money(-p.leftover)} a month. Rice and beans, beans and rice. 🍚`,
+      high: `Rice and beans mode: needs eat ${pct(p.needs / p.income)} of my pay. 🍚`,
+      ok: `Pretty normal: needs are ${pct(p.needs / p.income)} of my pay. 🙂`,
+      low: `Living large: needs are only ${pct(p.needs / p.income)} of my pay. 🎉`,
+    }[p.band];
+    if (moodText) {
+      font(15, 700); const lines = wrapText(ctx, moodText, inner - 28); const mh = 18 + lines.length * 21;
+      const bad = p.band === 'high' || p.band === 'over';
+      roundRect(ctx, pad, y, inner, mh, 6, bad ? IMG.warnBg : p.band === 'low' ? IMG.okBg : IMG.card, null);
+      ctx.fillStyle = bad ? IMG.seal : p.band === 'low' ? IMG.save : IMG.line; ctx.fillRect(pad, y, 3, mh);
+      ctx.fillStyle = bad ? IMG.link : p.band === 'low' ? IMG.save : IMG.ink;
+      lines.forEach((l, i) => ctx.fillText(l, pad + 16, y + 25 + i * 21));
+      y += mh + 14;
+    }
+
+    // savings split + debt-free date
+    font(14); ctx.fillStyle = IMG.ink;
+    const facts = [];
+    if (p.toDebt > 0) facts.push(`Savings split: ${money(p.toSavings)} to savings, ${money(p.toDebt)} extra to debt`);
+    if (p.debtFree && !p.over) facts.push(`Debt-free by ${p.debtFree} 🔗💥`);
+    for (const f of facts) { for (const l of wrapText(ctx, f, inner)) { ctx.fillText(l, pad, y + 6); y += 20; } }
+    if (facts.length) y += 10;
+
+    // bills table
+    const rows = [...p.bills.map((b) => [b.name, b.amount]), ...p.debts.filter((d) => d.min > 0).map((d) => [`${d.name} (minimum)`, d.min])];
+    if (rows.length) {
+      y += 8; font(15, 700); ctx.fillStyle = IMG.ink; ctx.fillText('Monthly bills', pad, y + 8); y += 18;
+      font(14);
+      for (const [name, amt] of rows) {
+        ctx.fillStyle = IMG.line; ctx.fillRect(pad, y, inner, 1);
+        ctx.fillStyle = IMG.ink; ctx.textAlign = 'left';
+        let label = name; while (ctx.measureText(label).width > inner - 110 && label.length > 4) label = `${label.slice(0, -2)}…`;
+        ctx.fillText(label, pad, y + 20);
+        ctx.textAlign = 'right'; ctx.fillText(money(amt), w - pad, y + 20); ctx.textAlign = 'left';
+        y += 28;
+      }
+      ctx.fillStyle = IMG.ink; ctx.fillRect(pad, y, inner, 1.5);
+      font(14, 700); ctx.fillText('Total needs', pad, y + 21);
+      ctx.textAlign = 'right'; ctx.fillText(money(p.needs), w - pad, y + 21); ctx.textAlign = 'left';
+      y += 34;
+    }
+
+    // footer
+    y += 8; ctx.fillStyle = IMG.line; ctx.fillRect(pad, y, inner, 1);
+    font(10.5, 400, MONO); ctx.fillStyle = IMG.muted;
+    ctx.fillText('cghyzel.github.io/budget-calculator · a rule-of-thumb plan, not financial advice', pad, y + 22);
+    return y + 38;
+  }
+
+  async function saveImage() {
+    const p = lastPlan; const status = $('export-status');
+    if (!p || !p.income) return;
+    status.textContent = 'Drawing…';
+    try {
+      let icon = null;
+      try { icon = new Image(); icon.src = 'assets/icon.svg'; await icon.decode(); } catch { icon = null; }
+      const measure = document.createElement('canvas').getContext('2d');
+      const h = Math.ceil(drawPlan(measure, p, null));
+      const canvas = document.createElement('canvas');
+      canvas.width = IMG.w * IMG.scale; canvas.height = h * IMG.scale;
+      const ctx = canvas.getContext('2d'); ctx.scale(IMG.scale, IMG.scale);
+      drawPlan(ctx, p, icon);
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      const name = `monthly-plan-${new Date().toISOString().slice(0, 10)}.png`;
+      const file = new File([blob], name, { type: 'image/png' });
+      const phone = window.matchMedia('(pointer: coarse)').matches;
+      if (phone && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'My monthly plan' });
+        status.textContent = 'Shared ✓';
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        status.textContent = `Saved ${name} ✓`;
+      }
+    } catch (err) {
+      status.textContent = err?.name === 'AbortError' ? '' : "Couldn't save the image. Try again?";
+    }
+  }
+
   /* ---------- wiring ---------- */
   function renderAll() {
     $('pay').value = prettyNumber(state.pay);
@@ -521,6 +684,7 @@
     $('debt-summary').querySelector('input[name=strategy]:checked')?.focus();
   });
 
+  $('save-image').addEventListener('click', saveImage);
   $('save-slider').addEventListener('input', (e) => { state.savePct = Number(e.target.value) / 100; update(); });
   $('slider-reset').addEventListener('click', () => { state.savePct = null; update(); $('save-slider').focus(); });
 
