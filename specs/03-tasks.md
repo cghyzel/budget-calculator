@@ -22,8 +22,8 @@ Work top to bottom. A task is done when its checks in `manual-checks.md` pass an
 - [ ] T-13 Try Save as image on a real phone (share sheet) and a real desktop download — R-38
 - [ ] T-14 Check with reduced motion turned on in the operating system, not just emulated — R-35
 - [ ] T-15 Update the USDA grocery figures when a newer Cost of Food report is worth switching to — R-20
-- [ ] T-16 Each January, update the IRA limit and Roth income limits (2027: limit stays $7,500, catch-up $1,100;
-  Roth phase-out $158,000–$173,000 single) — R-27, R-29
+- [ ] T-16 Each year when the IRS announces next year's figures (usually November), update the IRA limit, catch-up
+  and Roth income limits — R-27, R-29
 - [ ] T-17 Gather the friend's feedback and turn it into new requirements
 
 ## Decisions log
